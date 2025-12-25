@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Analisis Sejarah Indonesia</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="analysis-page">
+
+<script src="https://unpkg.com/docx@8.2.2/build/index.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- HEADER -->
+<header class="analysis-header">
+    <h1>📜 Analisis Sejarah Indonesia</h1>
+    <p>Eksplorasi peristiwa sejarah Indonesia berbasis Artificial Intelligence</p>
+</header>
+
+<!-- CONTENT -->
+<main class="analysis-container">
+
+    <!-- CARD INPUT -->
+    <section class="card">
+        <h2>🔎 Pencarian Peristiwa</h2>
+
+        <div class="form-grid">
+            <input type="number" id="tanggal" placeholder="Tanggal (1–31)">
+            
+            <select id="bulan">
+                <option value="">Pilih Bulan</option>
+                <option>Januari</option>
+                <option>Februari</option>
+                <option>Maret</option>
+                <option>April</option>
+                <option>Mei</option>
+                <option>Juni</option>
+                <option>Juli</option>
+                <option>Agustus</option>
+                <option>September</option>
+                <option>Oktober</option>
+                <option>November</option>
+                <option>Desember</option>
+            </select>
+
+            <input type="number" id="tahun" placeholder="Tahun (contoh: 1945)">
+        </div>
+
+        <button class="btn-primary" onclick="cari()">Cari Sejarah</button>
+    </section>
+
+    <!-- CARD RESULT -->
+    <section class="card">
+        <h2>📖 Hasil Analisis</h2>
+        <pre id="hasil">Silakan masukkan tanggal, bulan, dan tahun.</pre>
+
+        <button class="btn-secondary" onclick="downloadPDF()">Download PDF</button>
+        
+</button>
+
+    </section>
+
+    <!-- CARD HISTORY -->
+    <section class="card">
+        <h2>🕘 Riwayat Pencarian</h2>
+        <ul id="historyList" class="history-list">
+            <li class="empty">Belum ada riwayat pencarian.</li>
+        </ul>
+    </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="analysis-footer">
+    © 2025 | Sistem Analisis Sejarah Indonesia Berbasis AI
+</footer>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+function cari() {
+    const tanggal = document.getElementById("tanggal").value;
+    const bulan = document.getElementById("bulan").value;
+    const tahun = document.getElementById("tahun").value;
+    const hasilEl = document.getElementById("hasil");
+
+    if (!tanggal || !bulan || !tahun) {
+        hasilEl.innerText = "Tanggal, bulan, dan tahun wajib diisi.";
+        return;
+    }
+
+    hasilEl.innerText = "⏳ Menganalisis peristiwa sejarah...";
+
+    fetch("/cari", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tanggal, bulan, tahun })
+    })
+    .then(res => res.json())
+    .then(data => {
+        hasilEl.innerText = data.hasil;
+        simpanRiwayat(tanggal, bulan, tahun, data.hasil);
+        tampilkanRiwayat();
+    })
+    .catch(() => {
+        hasilEl.innerText = "Terjadi kesalahan sistem.";
+    });
+}
+
+/* =========================
+   SIMPAN RIWAYAT (OBJECT)
+   ========================= */
+function simpanRiwayat(tanggal, bulan, tahun, hasil) {
+    let riwayat = JSON.parse(localStorage.getItem("riwayatSejarah")) || [];
+
+    const dataBaru = {
+        tanggal,
+        bulan,
+        tahun,
+        hasil
+    };
+
+    // Hindari duplikat
+    riwayat = riwayat.filter(item =>
+        !(item.tanggal === tanggal && item.bulan === bulan && item.tahun === tahun)
+    );
+
+    riwayat.unshift(dataBaru);
+    riwayat = riwayat.slice(0, 10);
+
+    localStorage.setItem("riwayatSejarah", JSON.stringify(riwayat));
+}
+
+/* =========================
+   TAMPILKAN RIWAYAT
+   ========================= */
+function tampilkanRiwayat() {
+    const list = document.getElementById("historyList");
+    const riwayat = JSON.parse(localStorage.getItem("riwayatSejarah")) || [];
+
+    list.innerHTML = "";
+
+    if (riwayat.length === 0) {
+        list.innerHTML = `<li class="empty">Belum ada riwayat pencarian.</li>`;
+        return;
+    }
+
+    riwayat.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.innerText = `${item.tanggal} ${item.bulan} ${item.tahun}`;
+        li.onclick = () => tampilkanDariRiwayat(index);
+        list.appendChild(li);
+    });
+}
+
+/* =========================
+   KLIK RIWAYAT → TAMPIL HASIL
+   ========================= */
+function tampilkanDariRiwayat(index) {
+    const riwayat = JSON.parse(localStorage.getItem("riwayatSejarah"));
+    const item = riwayat[index];
+
+    document.getElementById("tanggal").value = item.tanggal;
+    document.getElementById("bulan").value = item.bulan;
+    document.getElementById("tahun").value = item.tahun;
+    document.getElementById("hasil").innerText = item.hasil;
+}
+
+document.addEventListener("DOMContentLoaded", tampilkanRiwayat);
+</script>
+<script>
+function isiFormDariRiwayat(text) {
+    const [tanggal, bulan, tahun] = text.split(" ");
+    document.getElementById("tanggal").value = tanggal;
+    document.getElementById("bulan").value = bulan;
+    document.getElementById("tahun").value = tahun;
+}
+
+document.addEventListener("DOMContentLoaded", tampilkanRiwayat);
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const data = localStorage.getItem("riwayatDipilih");
+    if (data) {
+        const [tanggal, bulan, tahun] = data.split(" ");
+        document.getElementById("tanggal").value = tanggal;
+        document.getElementById("bulan").value = bulan;
+        document.getElementById("tahun").value = tahun;
+        localStorage.removeItem("riwayatDipilih");
+    }
+});
+</script>
+<script>
+function downloadPDF() {
+    const hasil = document.getElementById("hasil").innerText;
+    const tanggal = document.getElementById("tanggal").value;
+    const bulan = document.getElementById("bulan").value;
+    const tahun = document.getElementById("tahun").value;
+
+    if (!hasil || hasil.includes("Silakan")) {
+        alert("Tidak ada hasil analisis untuk diunduh.");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("p", "mm", "a4");
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // ===== HEADER =====
+    pdf.setFont("Times", "Bold");
+    pdf.setFontSize(16);
+    pdf.text("ANALISIS SEJARAH INDONESIA", pageWidth / 2, 20, { align: "center" });
+
+    pdf.setFont("Times", "Normal");
+    pdf.setFontSize(11);
+    pdf.text(
+        "Berbasis Artificial Intelligence",
+        pageWidth / 2,
+        27,
+        { align: "center" }
+    );
+
+    // Garis header
+    pdf.setLineWidth(0.5);
+    pdf.line(20, 32, pageWidth - 20, 32);
+
+    // ===== META DATA =====
+    pdf.setFontSize(11);
+    pdf.text(`Tanggal Analisis : ${tanggal} ${bulan} ${tahun}`, 20, 42);
+    pdf.text(`Tanggal Cetak   : ${new Date().toLocaleDateString()}`, 20, 48);
+    pdf.text("Sumber          : Sistem Analisis Sejarah Indonesia Berbasis AI", 20, 54);
+
+    // Garis pemisah
+    pdf.line(20, 58, pageWidth - 20, 58);
+
+    // ===== ISI ANALISIS =====
+    pdf.setFontSize(11);
+    const marginLeft = 20;
+    const marginTop = 66;
+    const maxWidth = pageWidth - 40;
+
+    const lines = pdf.splitTextToSize(hasil, maxWidth);
+    let cursorY = marginTop;
+
+    lines.forEach(line => {
+        if (cursorY > pageHeight - 30) {
+            pdf.addPage();
+            cursorY = 20;
+        }
+        pdf.text(line, marginLeft, cursorY);
+        cursorY += 6;
+    });
+
+    // ===== FOOTER =====
+    const pageCount = pdf.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(9);
+        pdf.text(
+            `© 2025 Sistem Analisis Sejarah Indonesia Berbasis AI`,
+            pageWidth / 2,
+            pageHeight - 15,
+            { align: "center" }
+        );
+        pdf.text(
+            `Halaman ${i} dari ${pageCount}`,
+            pageWidth - 20,
+            pageHeight - 10,
+            { align: "right" }
+        );
+    }
+
+    pdf.save(`Analisis_Sejarah_${tanggal}_${bulan}_${tahun}.pdf`);
+}
+</script>
+<script>
+function downloadWordServer() {
+    const riwayat = JSON.parse(localStorage.getItem("riwayatSejarah")) || [];
+
+    if (riwayat.length === 0) {
+        alert("Tidak ada riwayat untuk diekspor.");
+        return;
+    }
+
+    fetch("/export-word", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ riwayat })
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Laporan_Riwayat_Sejarah.docx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+    })
+    .catch(() => alert("Gagal mengunduh Word."));
+}
+</script>
+
+
+</body>
+</html>

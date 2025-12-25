@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Analisis Sejarah Indonesia</title>
+    <style>
+        body {
+            font-family: Georgia, serif;
+            padding: 40px;
+            line-height: 1.6;
+        }
+        h1 {
+            text-align: center;
+        }
+        .meta {
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        pre {
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Analisis Sejarah Indonesia</h1>
+
+<div class="meta">
+    <strong>Tanggal Analisis:</strong>
+    {{ tanggal }} {{ bulan }} {{ tahun }}
+</div>
+
+<pre>{{ hasil }}</pre>
+
+<script>
+    window.print();
+</script>
+
+</body>
+</html>
